@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+runtime_resource_overlay {
+    name: "LP3WifiOverlay",
+    product_specific: true,
+    sdk_version: "current",
+    resource_dirs: ["res"],
+}

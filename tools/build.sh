@@ -11,6 +11,7 @@ fi
 lp3_audio_hal="$lp3_output/target/product/LightPhoneIII/vendor/lib64/hw/audio.bluetooth_lp3.default.so"
 
 cd "$lp3_source"
+python3 "$lp3_device/tools/prepare_kernel.py" --verify
 python3 "$lp3_device/tools/apply_source_patches.py"
 if [[ -f "$lp3_audio_hal" ]]; then
     python3 "$lp3_device/tools/prepare_runtime_vendor.py" --audio-hal "$lp3_audio_hal"

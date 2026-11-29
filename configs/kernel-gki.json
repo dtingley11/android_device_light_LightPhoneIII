@@ -1,0 +1,7 @@
+{
+  "source_repository": "https://github.com/dtingley11/android_kernel_light_LightPhoneIII",
+  "source_revision": "2ad55cd67ded62f9bdbfb40d5c0f3ce611200b48",
+  "base_tag": "android12-5.10-2024-01_r3",
+  "release": "5.10.198-android12-9-00005-g2ad55cd67ded",
+  "symvers_sha256": "9beb911d36b2dee59282430b5ad64fad4bc8376cd007c69863ea436da4f73b59"
+}

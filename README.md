@@ -29,8 +29,11 @@ Extract the signed **00WW_1_440000** firmware into a local directory containing
 `vendor_dlkm_b.img`, `system_ext_b.img`, and `product_b.img`.
 Proprietary firmware is not included in this repository.
 
-First build the host tools using the generic emulator target, then prepare the
-phone's firmware and apply its platform patches:
+Build the [unofficial LP3 kernel](https://github.com/dtingley11/android_kernel_light_LightPhoneIII)
+in a separate directory using its pinned manifest.
+
+Build the host tools using the generic emulator target, then prepare the phone's
+firmware and stage the kernel:
 
 ```sh
 export OUT_DIR=out-lp3-phone
@@ -46,6 +49,10 @@ python3 "$lp3_device/tools/prepare_firmware.py" --images "$lp3_firmware" \
   --vendor-boot "$lp3_firmware/vendor_boot_b.img" \
   --dtbo "$lp3_firmware/dtbo_b.img"
 python3 "$lp3_device/tools/prepare_telephony.py" --images "$lp3_firmware"
+python3 "$lp3_device/tools/prepare_kernel.py" \
+  --source /absolute/path/to/lp3-kernel/common \
+  --dist /absolute/path/to/lp3-kernel/out/android12-5.10/dist
+python3 "$lp3_device/tools/check_kernel.py"
 bash "$lp3_device/tools/build.sh"
 ```
 
@@ -55,6 +62,8 @@ Firmware preparation is required once per fresh checkout. For subsequent
 builds, set the same `OUT_DIR` and run
 `bash device/light/LightPhoneIII/tools/build.sh` from the source directory.
 Development builds use test keys and retain ADB authentication.
+When changing kernel revisions, move `vendor/light/LightPhoneIII/gki` aside before
+staging the new build.
 
 ## Emulator
 

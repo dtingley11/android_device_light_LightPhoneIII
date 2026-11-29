@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- Hotspot capabilities from the stock LP3 Wi-Fi configuration. -->
+    <bool name="config_wifi5ghzSupport">true</bool>
+    <bool name="config_wifi_softap_acs_supported">true</bool>
+    <bool name="config_wifi_softap_sae_supported">true</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">true</bool>
+    <bool name="config_wifiSoftapAutoUpgradeToBridgedConfigWhenSupported">false</bool>
+    <integer name="config_wifiHardwareSoftapMaxClientCount">32</integer>
+    <string name="config_wifiSoftap2gChannelList" translatable="false"></string>
+</resources>

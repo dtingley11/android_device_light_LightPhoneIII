@@ -26,9 +26,9 @@ BOARD_SHIPPING_API_LEVEL := 31
 # Vendor policy 32.0 stays in prebuilt vendor; Android 16 selects platform policy.
 include $(DEVICE_PATH)/sepolicy/SEPolicy.mk
 
-# Stock 1440 GKI and its matching modules; no donor kernel or root patch.
+# Source-built Android Common Kernel with the matching LP3 vendor modules.
 TARGET_KERNEL_VERSION := 5.10
-TARGET_PREBUILT_KERNEL := $(LP3_PREBUILT_PATH)/kernel
+TARGET_PREBUILT_KERNEL := $(LP3_VENDOR_PATH)/gki/Image
 TARGET_FORCE_PREBUILT_KERNEL := true
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
@@ -121,7 +121,7 @@ endif
 endif
 
 # Targeted userspace compatibility changes derived from verified stock vendor.
-# The OEM vendor, kernel, modules and boot inputs remain available unchanged.
+# The extracted OEM firmware remains available unchanged.
 ifneq (,$(filter userdebug eng,$(TARGET_BUILD_VARIANT)))
 BOARD_PREBUILT_VENDORIMAGE := $(LP3_PREBUILT_PATH)/runtime/vendor.img
 endif
