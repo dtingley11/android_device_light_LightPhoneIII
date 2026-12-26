@@ -1,0 +1,43 @@
+Subject: [PATCH] bootctrl: Skip legacy SCSI lookup with UFS BSG
+
+GKI can expose the UFS BSG device without SCSI generic nodes. The BSG
+backend finds the controller device itself.
+
+diff --git a/gpt-utils/gpt-utils.cpp b/gpt-utils/gpt-utils.cpp
+--- a/gpt-utils/gpt-utils.cpp
++++ b/gpt-utils/gpt-utils.cpp
+@@ -540,6 +540,7 @@
+     return -1;
+ }
+ 
++#ifndef _BSG_FRAMEWORK_KERNEL_HEADERS
+ int get_scsi_node_from_bootdevice(const char *bootdev_path,
+                 char *sg_node_path,
+                 size_t buf_size)
+@@ -616,6 +617,8 @@
+ }
+ 
+ 
++
++#endif
+ 
+ //Swtich betwieen using either the primary or the backup
+ //boot LUN for boot. This is required since UFS boot partitions
+@@ -682,6 +685,9 @@
+         fprintf(stderr, "%s: setting %s lun as boot lun\n",
+                         __func__,
+                         boot_dev);
++        // Only the legacy UFS ioctl needs an sg node. The BSG implementation
++        // finds the UFS controller's BSG device directly.
++#ifndef _BSG_FRAMEWORK_KERNEL_HEADERS
+         if (get_scsi_node_from_bootdevice(boot_dev,
+                                 sg_dev_node,
+                                 sizeof(sg_dev_node))) {
+@@ -689,6 +695,7 @@
+                                 __func__);
+                 goto error;
+         }
++#endif
+         /* set boot lun using /dev/sg or /dev/ufs-bsg* */
+         if (set_boot_lun(sg_dev_node, boot_lun_id)) {
+                 fprintf(stderr, "%s: Failed to set xblbak as boot partition\n",

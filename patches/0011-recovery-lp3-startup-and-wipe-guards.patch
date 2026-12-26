@@ -1,0 +1,86 @@
+From d6a62359b2d76f8709525558bfdec09209cb418c Mon Sep 17 00:00:00 2001
+From: dtingley11 <l0tsofcub3s@gmail.com>
+Date: Sat, 14 Nov 2026 14:38:44 -0800
+Subject: [PATCH] Adapt LP3 recovery startup and wipe guards
+
+---
+ recovery.cpp      | 25 +++++++++++++++++++++----
+ recovery_main.cpp |  8 ++++++--
+ 2 files changed, 27 insertions(+), 6 deletions(-)
+
+diff --git a/recovery.cpp b/recovery.cpp
+index 44c7261..76ab883 100644
+--- a/recovery.cpp
++++ b/recovery.cpp
+@@ -878,7 +878,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+   ui->SetSystemUpdateText(security_update);
+ 
+   int st_cur = 0, st_max = 0;
+-  if (!device->GetStage().has_value() &&
++  if (device->GetStage().has_value() &&
+       sscanf(device->GetStage().value().c_str(), "%d/%d", &st_cur, &st_max) == 2) {
+     ui->SetStage(st_cur, st_max);
+   }
+@@ -990,8 +990,18 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+     }
+   } else if (should_wipe_data) {
+     save_current_log = true;
+-    CHECK(device->GetReason().has_value());
+-    if (!WipeData(device, should_keep_memtag_mode, data_fstype)) {
++    bool confirmed = true;
++    if (android::base::GetProperty("ro.product.device", "") == "LightPhoneIII") {
++      // A pending boot command must not silently erase the LP3's storage.
++      ui->ShowText(true);
++      confirmed = ask_to_wipe_data(device);
++    } else {
++      CHECK(device->GetReason().has_value());
++    }
++    if (!confirmed) {
++      ui->Print("Data format cancelled.\n");
++      status = INSTALL_NONE;
++    } else if (!WipeData(device, should_keep_memtag_mode, data_fstype)) {
+       status = INSTALL_ERROR;
+     }
+   } else if (should_prompt_and_wipe_data) {
+@@ -1010,7 +1020,14 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
+       status = INSTALL_ERROR;
+     }
+   } else if (should_wipe_ab) {
+-    if (!WipeAbDevice(device, wipe_package_size)) {
++    const bool require_confirmation =
++        android::base::GetProperty("ro.product.device", "") == "LightPhoneIII";
++    if (require_confirmation) ui->ShowText(true);
++    if (require_confirmation &&
++        !yes_no(device, "Erase partitions specified by a wipe package?",
++                "This cannot be undone. Continue?")) {
++      status = INSTALL_NONE;
++    } else if (!WipeAbDevice(device, wipe_package_size)) {
+       status = INSTALL_ERROR;
+     }
+   } else if (sideload) {
+diff --git a/recovery_main.cpp b/recovery_main.cpp
+index 3fdef4e..cdcc9d6 100644
+--- a/recovery_main.cpp
++++ b/recovery_main.cpp
+@@ -110,7 +110,7 @@ static std::vector<std::string> get_args(const int argc, char** const argv, std:
+     boot = {};
+   }
+   if (stage) {
+-    *stage = std::string(boot.stage);
++    *stage = std::string(boot.stage, strnlen(boot.stage, sizeof(boot.stage)));
+   }
+ 
+   std::string boot_command;
+@@ -526,7 +526,11 @@ int main(int argc, char** argv) {
+ 
+   // Set up adb_keys and enable root before starting ADB.
+   if (get_build_type() != "user" && !fastboot) {
+-    copy_userdata_files();
++    // The LP3's encrypted userdata needs its metadata mapping first. Recovery
++    // startup must not try mounting it just to obtain host authorization keys.
++    if (android::base::GetProperty("ro.product.device", "") != "LightPhoneIII") {
++      copy_userdata_files();
++    }
+     android::base::SetProperty("service.adb.root", "1");
+   }
+ 

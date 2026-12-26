@@ -1,0 +1,15 @@
+Subject: [PATCH] Skip fs_config for an absent vendor boot ramdisk
+
+A prebuilt vendor_boot image can have no ramdisk staging directory.
+Generate an empty config in that case so fs_config only sees staged files.
+
+diff --git a/core/Makefile b/core/Makefile
+--- a/core/Makefile
++++ b/core/Makefile
+@@ -7115,3 +7115,5 @@
+ ifneq ($(INSTALLED_VENDOR_BOOTIMAGE_TARGET),)
+-	$(call fs_config,$(zip_root)/VENDOR_BOOT/RAMDISK,) > $(zip_root)/META/vendor_boot_filesystem_config.txt
++	$(hide) if [ -d "$(zip_root)/VENDOR_BOOT/RAMDISK" ]; then \
++	  $(call fs_config,$(zip_root)/VENDOR_BOOT/RAMDISK,); \
++	fi > $(zip_root)/META/vendor_boot_filesystem_config.txt
+ endif

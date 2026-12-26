@@ -48,5 +48,25 @@
     "project": "packages/apps/Aperture",
     "patch": "0010-aperture-compact-camera-layout.patch",
     "base_commit": "1efc4e6086a23be0cc57e7d922d38a72c4a4afed"
+  },
+  {
+    "project": "bootable/recovery",
+    "patch": "0011-recovery-lp3-startup-and-wipe-guards.patch",
+    "base_commit": "acd99f7c48e0229eaedd40aa3e2adcbabe2dc283"
+  },
+  {
+    "project": "hardware/qcom-caf/bootctrl",
+    "patch": "0012-bootctrl-use-bsg-without-legacy-sg.patch",
+    "base_commit": "846dfb0652cc142e1783cbe085783527bbe4a190"
+  },
+  {
+    "project": "hardware/qcom-caf/bootctrl",
+    "patch": "0013-bootctrl-use-bionic-bsg-headers.patch",
+    "base_commit": "846dfb0652cc142e1783cbe085783527bbe4a190"
+  },
+  {
+    "project": "build/make",
+    "patch": "0014-package-prebuilt-vendor-boot-without-ramdisk.patch",
+    "base_commit": "e5aaa62172df0f321e68133fa30f42316376bfe8"
   }
 ]

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# UFS logical units and the boot-LUN control device used by boot control.
+/dev/block/sd[a-z]      -b  u:object_r:lp3_ufs_lun_device:s0
+/dev/ufs-bsg0?          -c  u:object_r:lp3_ufs_bsg_device:s0
+
+# Boot control initializes its Virtual A/B message in misc.
+/dev/block(/platform/.*)?/by-name/misc   -b  u:object_r:misc_block_device:s0

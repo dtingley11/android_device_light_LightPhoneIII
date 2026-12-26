@@ -32,6 +32,11 @@ PRODUCT_BUILD_CACHE_IMAGE := false
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH) vendor/light/LightPhoneIII
 PRODUCT_PACKAGES += update_engine update_verifier fastbootd
 
+# Recovery applies A/B payloads with its own updater and boot control service.
+PRODUCT_PACKAGES += \
+    update_engine_sideload \
+    android.hardware.boot-service.qti.recovery
+
 PRODUCT_CHARACTERISTICS := nosdcard
 
 $(call inherit-product, $(DEVICE_PATH)/bluetooth.mk)
@@ -39,6 +44,11 @@ $(call inherit-product, $(DEVICE_PATH)/ui.mk)
 
 $(call inherit-product, vendor/light/LightPhoneIII/LightPhoneIII-vendor.mk)
 $(call inherit-product, vendor/light/LightPhoneIII/telephony/telephony-vendor.mk)
+PRODUCT_PACKAGES += LP3RadioReady
+
+# Compile LP3 carrier defaults into CarrierConfig.
+DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/carrier-overlay
+PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += $(DEVICE_PATH)/carrier-overlay
 
 # Private bring-up ADB authorization and log storage.
 ifneq (,$(filter userdebug eng,$(TARGET_BUILD_VARIANT)))

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.lightphone.radioready">
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
+    <uses-permission android:name="com.qualcomm.permission.USE_QCRIL_MSG_TUNNEL" />
+    <queries>
+        <package android:name="com.qualcomm.qcrilmsgtunnel" />
+    </queries>
+    <application android:name=".RadioReadyApplication"
+        android:allowBackup="false"
+        android:directBootAware="true"
+        android:persistent="true" />
+</manifest>

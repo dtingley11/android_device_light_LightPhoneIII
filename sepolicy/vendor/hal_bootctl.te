@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+type lp3_ufs_lun_device, dev_type;
+type lp3_ufs_bsg_device, dev_type;
+
+recovery_only(`
+  # Qualcomm boot control reads partition names and updates the UFS GPT.
+  allow hal_bootctl_default block_device:dir r_dir_perms;
+  allow hal_bootctl_default block_device:blk_file getattr;
+  allow hal_bootctl_default lp3_ufs_lun_device:blk_file rw_file_perms;
+
+  # Find the BSG device and submit the UFS boot-LUN request.
+  allow hal_bootctl_default device:dir r_dir_perms;
+  allow hal_bootctl_default lp3_ufs_bsg_device:chr_file { getattr ioctl open read write };
+  allowxperm hal_bootctl_default lp3_ufs_bsg_device:chr_file ioctl 0x2285;
+  allow hal_bootctl_default self:capability sys_rawio;
+')

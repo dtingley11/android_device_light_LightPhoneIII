@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+
 # Retain Qualcomm's platform exports used by the prebuilt vendor policy.
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \
     device/qcom/sepolicy/generic/public \
