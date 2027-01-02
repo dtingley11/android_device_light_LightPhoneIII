@@ -6,6 +6,9 @@ $(call inherit-product, device/light/LightPhoneIII/device.mk)
 
 PRODUCT_PACKAGES += LP3WifiOverlay
 
+DEVICE_PACKAGE_OVERLAYS += device/light/LightPhoneIII/gesture-overlay
+PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += device/light/LightPhoneIII/gesture-overlay
+
 PRODUCT_NAME := lineage_LightPhoneIII
 PRODUCT_DEVICE := LightPhoneIII
 PRODUCT_BRAND := Light
