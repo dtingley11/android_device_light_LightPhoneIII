@@ -68,5 +68,10 @@
     "project": "build/make",
     "patch": "0014-package-prebuilt-vendor-boot-without-ramdisk.patch",
     "base_commit": "e5aaa62172df0f321e68133fa30f42316376bfe8"
+  },
+  {
+    "project": "packages/services/Telephony",
+    "patch": "0015-telephony-opt-in-volte-compatibility.patch",
+    "base_commit": "7ec78c63c51a9651cfb59c7ef04cf91036eb76c1"
   }
 ]

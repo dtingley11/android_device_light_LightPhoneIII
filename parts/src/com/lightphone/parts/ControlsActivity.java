@@ -1,21 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.lightphone.parts;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.preference.ListPreference;
 import android.preference.PreferenceActivity;
 import android.preference.SwitchPreference;
 import android.provider.Settings;
+import android.telephony.CarrierConfigManager;
+import android.telephony.SubscriptionManager;
 import android.view.Display;
 import android.view.MenuItem;
 import android.widget.Toast;
+
+import com.android.internal.telephony.TelephonyIntents;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
 
 @SuppressWarnings("deprecation")
 public final class ControlsActivity extends PreferenceActivity {
+    private boolean mCarrierReceiverRegistered;
+    private final BroadcastReceiver mCarrierReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            setupVolteCompatibility();
+        }
+    };
+
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -35,7 +51,51 @@ public final class ControlsActivity extends PreferenceActivity {
     protected void onResume() {
         super.onResume();
         setupRefreshRate();
+        setupVolteCompatibility();
+        if (VolteCompatibility.isSupported(this)) {
+            IntentFilter filter = new IntentFilter(CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED);
+            filter.addAction(TelephonyIntents.ACTION_DEFAULT_VOICE_SUBSCRIPTION_CHANGED);
+            filter.addAction(TelephonyIntents.ACTION_DEFAULT_DATA_SUBSCRIPTION_CHANGED);
+            // Telephony broadcasts originate from the phone UID, not the system UID.
+            registerReceiver(mCarrierReceiver, filter, Context.RECEIVER_EXPORTED);
+            mCarrierReceiverRegistered = true;
+        }
         DisplayComposition.applySavedRate(this);
+    }
+
+    @Override
+    protected void onPause() {
+        if (mCarrierReceiverRegistered) {
+            unregisterReceiver(mCarrierReceiver);
+            mCarrierReceiverRegistered = false;
+        }
+        super.onPause();
+    }
+
+    private void setupVolteCompatibility() {
+        SwitchPreference preference = (SwitchPreference) findPreference(VolteCompatibility.PREFERENCE);
+        if (preference == null) return;
+        if (!VolteCompatibility.isSupported(this)) {
+            getPreferenceScreen().removePreference(findPreference("mobile_network"));
+            return;
+        }
+        int subId = VolteCompatibility.subscriptionId(this);
+        boolean ready = SubscriptionManager.isValidSubscriptionId(subId);
+        boolean allowed = VolteCompatibility.canConfigure(this);
+        preference.setChecked(VolteCompatibility.isEnabled(this, subId));
+        preference.setEnabled(ready && allowed);
+        preference.setSummary(!allowed ? getString(R.string.volte_compatibility_restricted)
+                : !ready ? getString(R.string.volte_compatibility_no_sim)
+                : getString(R.string.volte_compatibility_sim_summary,
+                        SubscriptionManager.getSlotIndex(subId) + 1));
+        preference.setOnPreferenceChangeListener((item, value) -> {
+            if (!VolteCompatibility.setEnabled(this, subId, (Boolean) value)) {
+                Toast.makeText(this, R.string.volte_compatibility_error, Toast.LENGTH_SHORT).show();
+                setupVolteCompatibility();
+                return false;
+            }
+            return true;
+        });
     }
 
     private void setupRefreshRate() {

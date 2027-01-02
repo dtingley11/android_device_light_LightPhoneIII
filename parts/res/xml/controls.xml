@@ -5,6 +5,11 @@
         <ListPreference android:key="peak_refresh_rate"
             android:title="@string/refresh_rate_title" android:persistent="false" />
     </PreferenceCategory>
+    <PreferenceCategory android:key="mobile_network" android:title="@string/mobile_network_title">
+        <SwitchPreference android:key="lp3_volte_compatibility"
+            android:title="@string/volte_compatibility_title" android:persistent="false"
+            android:summary="@string/volte_compatibility_summary" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/wheel_title">
         <ListPreference android:key="lp3_wheel_click_action"
             android:title="@string/wheel_click_title" android:persistent="false"

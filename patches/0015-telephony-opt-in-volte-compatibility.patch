@@ -1,0 +1,142 @@
+diff --git a/src/com/android/phone/CarrierConfigLoader.java b/src/com/android/phone/CarrierConfigLoader.java
+--- a/src/com/android/phone/CarrierConfigLoader.java
++++ b/src/com/android/phone/CarrierConfigLoader.java
+@@ -52,6 +52,7 @@
+ import android.os.SystemProperties;
+ import android.os.UserHandle;
+ import android.preference.PreferenceManager;
++import android.provider.Settings;
+ import android.service.carrier.CarrierIdentifier;
+ import android.service.carrier.CarrierService;
+ import android.service.carrier.ICarrierService;
+@@ -838,6 +839,9 @@
+             configToSend.putAll(config);
+         }
+ 
++        configToSend = applyLp3VolteCompatibility(
++                SubscriptionManager.getSubscriptionId(phoneId), configToSend);
++
+         SubscriptionManagerService sm = SubscriptionManagerService.getInstance();
+         if (sm == null) {
+             loge("SubscriptionManagerService missing");
+@@ -1406,12 +1410,37 @@
+                     && mConfigFromDefaultApp[phoneId] != null;
+             retConfig.putBoolean(
+                     CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL, allConfigsApplied);
++            retConfig = applyLp3VolteCompatibility(subscriptionId, retConfig);
+         } else {
+             if (mNoSimConfig != null) {
+                 retConfig.putAll(mNoSimConfig);
+             }
+         }
+         return retConfig;
++    }
++
++    @VisibleForTesting
++    boolean isLp3VolteCompatibilityEnabled(int subscriptionId) {
++        if (!"LightPhoneIII".equals(Build.DEVICE)
++                || !SubscriptionManager.isValidSubscriptionId(subscriptionId)) return false;
++        final long token = Binder.clearCallingIdentity();
++        try {
++            return Settings.Global.getInt(mContext.getContentResolver(),
++                    "lp3_volte_compat_" + subscriptionId, 0) == 1;
++        } finally {
++            Binder.restoreCallingIdentity(token);
++        }
++    }
++
++    @VisibleForTesting
++    PersistableBundle applyLp3VolteCompatibility(int subscriptionId, PersistableBundle config) {
++        if (!isLp3VolteCompatibilityEnabled(subscriptionId)) return config;
++        // Keep the opt-in policy separate from carrier data and manual overrides.
++        PersistableBundle result = new PersistableBundle(config);
++        result.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, true);
++        result.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_PROVISIONED_BOOL, true);
++        result.putBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL, true);
++        return result;
+     }
+ 
+     @Override
+diff --git a/tests/src/com/android/phone/CarrierConfigLoaderTest.java b/tests/src/com/android/phone/CarrierConfigLoaderTest.java
+--- a/tests/src/com/android/phone/CarrierConfigLoaderTest.java
++++ b/tests/src/com/android/phone/CarrierConfigLoaderTest.java
+@@ -110,6 +110,7 @@
+     private Handler mHandler;
+     private int mFakeCallingUid;
+     private boolean mFakeIsSdkSandboxUid;
++    private int mLp3VolteSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+ 
+     // The AIDL stub will use PermissionEnforcer to check permission from the caller.
+     private FakePermissionEnforcer mFakePermissionEnforcer = new FakePermissionEnforcer();
+@@ -160,6 +161,12 @@
+         mCarrierConfigLoader = new CarrierConfigLoader(mContext, mTestLooper,
+                 mFeatureFlags) {
+             @Override
++            boolean isLp3VolteCompatibilityEnabled(int subscriptionId) {
++                return SubscriptionManager.isValidSubscriptionId(subscriptionId)
++                        && subscriptionId == mLp3VolteSubscriptionId;
++            }
++
++            @Override
+             public boolean isUserBuild() {
+                 return true;
+             }
+@@ -178,6 +185,58 @@
+ 
+         // Clear all configs to have the same starting point.
+         mCarrierConfigLoader.clearConfigForPhone(DEFAULT_PHONE_ID, false);
++    }
++
++    @Test
++    public void testLp3VolteCompatibility_preservesCarrierAndOverrideInputs() {
++        mLp3VolteSubscriptionId = 42;
++        PersistableBundle config = new PersistableBundle();
++        config.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, false);
++        config.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_PROVISIONED_BOOL, false);
++        config.putBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL, false);
++        config.putInt(CARRIER_CONFIG_EXAMPLE_KEY, CARRIER_CONFIG_EXAMPLE_VALUE);
++
++        PersistableBundle result = mCarrierConfigLoader.applyLp3VolteCompatibility(42, config);
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)).isTrue();
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_PROVISIONED_BOOL)).isTrue();
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL))
++                .isTrue();
++        assertThat(result.getInt(CARRIER_CONFIG_EXAMPLE_KEY)).isEqualTo(CARRIER_CONFIG_EXAMPLE_VALUE);
++        assertThat(config.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)).isFalse();
++        assertThat(config.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_PROVISIONED_BOOL))
++                .isFalse();
++        assertThat(config.getBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL))
++                .isFalse();
++    }
++
++    @Test
++    public void testLp3VolteCompatibility_scopedToSelectedSubscription() {
++        mLp3VolteSubscriptionId = 42;
++        PersistableBundle config = new PersistableBundle();
++        config.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, false);
++        PersistableBundle result = mCarrierConfigLoader.applyLp3VolteCompatibility(43, config);
++        assertThat(result).isSameInstanceAs(config);
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)).isFalse();
++    }
++
++    @Test
++    public void testLp3VolteCompatibility_disabledUsesCurrentConfiguration() {
++        mLp3VolteSubscriptionId = 42;
++        PersistableBundle original = new PersistableBundle();
++        original.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, false);
++        mCarrierConfigLoader.applyLp3VolteCompatibility(42, original);
++
++        // Simulate a carrier update or a manual override while compatibility was enabled.
++        PersistableBundle current = new PersistableBundle(original);
++        current.putBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL, true);
++        current.putInt(CARRIER_CONFIG_EXAMPLE_KEY, CARRIER_CONFIG_EXAMPLE_VALUE);
++        mLp3VolteSubscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID;
++        PersistableBundle result = mCarrierConfigLoader.applyLp3VolteCompatibility(42, current);
++        assertThat(result).isSameInstanceAs(current);
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)).isFalse();
++        assertThat(result.getBoolean(CarrierConfigManager.KEY_SHOW_IMS_REGISTRATION_STATUS_BOOL))
++                .isTrue();
++        assertThat(result.getInt(CARRIER_CONFIG_EXAMPLE_KEY)).isEqualTo(CARRIER_CONFIG_EXAMPLE_VALUE);
+     }
+ 
+     @After

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <resources>
     <string name="controls_title">Light Phone controls</string>
-    <string name="controls_summary">Display, wheel and side-button settings</string>
+    <string name="controls_summary">Display, VoLTE and hardware controls</string>
     <string name="display_title">Display</string>
     <string name="refresh_rate_title">Refresh rate</string>
     <string name="refresh_rate_hz">%1$s Hz</string>
@@ -10,6 +10,13 @@
     <string name="refresh_rate_unavailable">Display modes unavailable</string>
     <string name="refresh_rate_no_limit">No limit set</string>
     <string name="refresh_rate_error">Couldn’t save refresh rate. Try again.</string>
+    <string name="mobile_network_title">Mobile network</string>
+    <string name="volte_compatibility_title">VoLTE compatibility</string>
+    <string name="volte_compatibility_summary">Apply VoLTE compatibility settings to this SIM.</string>
+    <string name="volte_compatibility_sim_summary">Apply VoLTE compatibility settings to SIM %1$d.</string>
+    <string name="volte_compatibility_no_sim">Insert or unlock a SIM to configure VoLTE.</string>
+    <string name="volte_compatibility_restricted">Mobile network changes are restricted.</string>
+    <string name="volte_compatibility_error">Couldn’t update VoLTE settings. Try again.</string>
     <string name="wheel_title">Scroll wheel</string>
     <string name="wheel_click_title">Click action</string>
     <string name="wheel_hold_title">Hold action</string>
